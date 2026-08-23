@@ -40,3 +40,7 @@
 - [x] Confirm the two required geolocation fallback strings through browser-rendered fallback checks and exact utility-test assertions.
 - [x] Make live Gemini credential checks opt-in so unrelated external model availability does not break the deterministic application test suite.
 - [x] Keep full geolocation guidance visibly readable and announced without altering the location-page design.
+- [x] Audit every user-visible branding, metadata, image, favicon, and attribution surface for Manus references.
+- [x] Replace only visible Manus-related branding or attribution with existing JeevRakshak branding and approved browser metadata.
+- [x] Search the codebase for Manus-related text and verify that any remaining references are non-visible platform or dependency requirements.
+- [x] Test primary screens and browser metadata after branding cleanup without changing functionality.
