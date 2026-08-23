@@ -119,6 +119,9 @@
   }
   body {
     @apply bg-background text-foreground;
+    font-family: "Manrope", ui-sans-serif, system-ui, sans-serif;
+    background: #f5f1e8;
+    color: #192923;
   }
   button:not(:disabled),
   [role="button"]:not([aria-disabled="true"]),
@@ -131,6 +134,21 @@
   input[type="radio"]:not(:disabled) {
     @apply cursor-pointer;
   }
+}
+
+@layer utilities {
+  .font-editorial { font-family: "Playfair Display", Georgia, serif; }
+  .font-mono { font-family: "DM Mono", ui-monospace, monospace; }
+  .paper-grid {
+    background-image: linear-gradient(rgba(13, 68, 54, .055) 1px, transparent 1px), linear-gradient(90deg, rgba(13, 68, 54, .055) 1px, transparent 1px);
+    background-size: 28px 28px;
+  }
+  .map-grid {
+    background-color: #e8eee3;
+    background-image: linear-gradient(30deg, rgba(13,68,54,.10) 12%, transparent 12.5%, transparent 87%, rgba(13,68,54,.10) 87.5%, rgba(13,68,54,.10)), linear-gradient(150deg, rgba(13,68,54,.07) 12%, transparent 12.5%, transparent 87%, rgba(13,68,54,.07) 87.5%, rgba(13,68,54,.07));
+    background-size: 48px 82px;
+  }
+  .ring-focus { @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d79a2b] focus-visible:ring-offset-2; }
 }
 
 @layer components {

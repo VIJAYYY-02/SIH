@@ -1,4 +1,6 @@
 import { COOKIE_NAME } from "@shared/const";
+import { z } from "zod";
+import { generatePreliminaryAssessment } from "./assessment";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { publicProcedure, router } from "./_core/trpc";
@@ -15,6 +17,17 @@ export const appRouter = router({
         success: true,
       } as const;
     }),
+  }),
+
+  assessment: router({
+    preliminary: publicProcedure
+      .input(z.object({
+        animal: z.string().min(2).max(50),
+        symptoms: z.string().max(1200).default(""),
+        urgencyHint: z.enum(["HIGH", "MEDIUM", "LOW"]).optional(),
+        location: z.string().max(160).optional(),
+      }))
+      .mutation(({ input }) => generatePreliminaryAssessment(input)),
   }),
 
   // TODO: add feature routers here, e.g.
