@@ -26,6 +26,10 @@ export const appRouter = router({
         symptoms: z.string().max(1200).default(""),
         urgencyHint: z.enum(["HIGH", "MEDIUM", "LOW"]).optional(),
         location: z.string().max(160).optional(),
+        image: z.object({
+          data: z.string().min(8).max(8_000_000),
+          mimeType: z.enum(["image/jpeg", "image/png", "image/webp"]),
+        }).optional(),
       }))
       .mutation(({ input }) => generatePreliminaryAssessment(input)),
   }),

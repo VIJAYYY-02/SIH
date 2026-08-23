@@ -14,3 +14,18 @@
 - [x] Fix the owner-to-veterinarian transition so clinical case actions are enabled after switching desks.
 - [x] Add an explicit demo role switcher for farmer, field-responder, veterinary, and government workflows.
 - [x] Fix the owner-to-veterinarian transition so clinical case actions are enabled after switching desks.
+- [x] Resolve the synced TypeScript configuration blocker without altering product behavior.
+- [x] Inspect the current reporting, image input, assessment service, and server contract in the synced codebase.
+- [x] Configure GEMINI_API_KEY as a managed server-side secret; repository environment templates are system-managed and cannot contain credentials.
+- [x] Forward the selected animal image and report context to Gemini through the existing backend assessment route.
+- [x] Preserve the existing preliminary assessment UI, medical safety language, and deterministic fallback on Gemini failure.
+- [x] Validate image input, Gemini success and fallback paths, Farmer-to-case creation flow, and secret isolation.
+- [x] Exercise a real multimodal Gemini request using image bytes and the existing assessment route.
+- [x] Exercise a real multimodal Gemini request using image bytes and the existing assessment route.
+- [x] Diagnose the sanitized Gemini verification status while keeping credential material out of logs and responses.
+- [x] Diagnose the sanitized Gemini verification status while keeping credential material out of logs and responses.
+- [x] Add a safe, repository-visible Gemini environment configuration sample with an empty API-key entry.
+- [x] Complete a successful browser upload through the existing image control and re-validate Farmer → Gemini → Case creation.
+- [x] Avoid browser JSON payload blockage by sending uploaded images as multipart form data instead of inline base64.
+- [x] Send uploaded image bytes to the existing assessment service through a server-side multipart endpoint when tRPC JSON payload limits would block them.
+- [x] Classify real-image Gemini fallback behavior using sanitized server-only diagnostics.
