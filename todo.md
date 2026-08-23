@@ -44,3 +44,14 @@
 - [x] Replace only visible Manus-related branding or attribution with existing JeevRakshak branding and approved browser metadata.
 - [x] Search the codebase for Manus-related text and verify that any remaining references are non-visible platform or dependency requirements.
 - [x] Test primary screens and browser metadata after branding cleanup without changing functionality.
+- [ ] Re-verify Gemini behavior, reporting, location, veterinarian, treatment, vaccination, and administrator workflows at the release checkpoint.
+- [x] Verify HTTPS delivery, managed secret isolation, and required environment configuration without exposing credentials.
+- [ ] Restore available Gemini generation quota and re-run the live server-side assessment verification before publishing.
+- [ ] Provide the user-operated publication step and confirm the production URL after publication is completed.
+- [x] Audit the existing JeevRakshak AI panel, server routes, case data, current Gemini configuration, and repository metadata for the final QA scope.
+- [x] Upgrade only the existing JeevRakshak AI panel with case-aware server-side Gemini chat, loading, safety wording, and deterministic fallback answers.
+- [ ] Diagnose and correct the configured live Gemini assessment path while preserving deterministic API-failure fallback.
+- [x] Re-verify current-location success, denied, unavailable, manual-entry, marker, and detected-location case flows without altering the map design.
+- [x] Re-audit and remove any remaining user-visible Manus attribution while retaining required runtime dependencies.
+- [x] Update the connected GitHub repository description and replace any visible README attribution with JeevRakshak project information.
+- [x] Add focused automated tests and complete desktop/mobile SIH workflow regression validation without unrelated changes.

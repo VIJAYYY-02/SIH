@@ -127,11 +127,12 @@ export function hasGeminiApiKey(): boolean {
 
 export type GeminiVerification = {
   isValid: boolean;
-  reason: "verified" | "not-configured" | "model-unavailable" | "access-denied" | "request-failed" | "empty-response";
+  reason: "verified" | "not-configured" | "quota-exhausted" | "model-unavailable" | "access-denied" | "request-failed" | "empty-response";
 };
 
-function sanitiseGeminiError(error: unknown): GeminiVerification["reason"] {
+export function sanitiseGeminiError(error: unknown): GeminiVerification["reason"] {
   const message = error instanceof Error ? error.message.toLowerCase() : "";
+  if (message.includes("429") || message.includes("quota") || message.includes("resource_exhausted")) return "quota-exhausted";
   if (message.includes("404") || message.includes("not found") || message.includes("model")) return "model-unavailable";
   if (message.includes("401") || message.includes("403") || message.includes("api key") || message.includes("permission")) return "access-denied";
   return "request-failed";

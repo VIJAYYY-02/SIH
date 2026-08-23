@@ -1,6 +1,7 @@
 import { COOKIE_NAME } from "@shared/const";
 import { z } from "zod";
 import { generatePreliminaryAssessment } from "./assessment";
+import { answerWorkspaceQuestion } from "./caseAssistant";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { publicProcedure, router } from "./_core/trpc";
@@ -32,6 +33,18 @@ export const appRouter = router({
         }).optional(),
       }))
       .mutation(({ input }) => generatePreliminaryAssessment(input)),
+  }),
+
+  assistant: router({
+    chat: publicProcedure
+      .input(z.object({
+        question: z.string().trim().min(2).max(800),
+        activeCaseId: z.string().trim().min(2).max(80),
+        cases: z.array(z.object({
+          id: z.string().max(80), animal: z.string().max(120), species: z.string().max(80), urgency: z.enum(["HIGH", "MEDIUM", "LOW"]), status: z.string().max(80), location: z.string().max(160), symptoms: z.string().max(1200), assignedVet: z.string().max(120).optional(), createdAt: z.string().max(80), conditionCategory: z.string().max(240).optional(), assessmentSummary: z.string().max(1200).optional(), treatment: z.string().max(1200).optional(), vaccine: z.string().max(240).optional(), followUp: z.string().max(240).optional(),
+        })).min(1).max(12),
+      }))
+      .mutation(({ input }) => answerWorkspaceQuestion(input)),
   }),
 
   // TODO: add feature routers here, e.g.

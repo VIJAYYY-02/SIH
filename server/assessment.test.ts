@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createFallbackAssessment, generatePreliminaryAssessment, hasGeminiApiKey, verifyGeminiCredential } from "./assessment";
+import { createFallbackAssessment, generatePreliminaryAssessment, hasGeminiApiKey, sanitiseGeminiError, verifyGeminiCredential } from "./assessment";
 
 describe("JeevRakshak preliminary assessment fallback", () => {
   it("prioritises reported mobility and injury signs without diagnosing", () => {
@@ -20,6 +20,10 @@ describe("JeevRakshak preliminary assessment fallback", () => {
     expect(assessment.urgency).toBe("MEDIUM");
     expect(assessment.conditionCategory).toContain("dermatological");
     expect(assessment.source).toBe("demo-fallback");
+  });
+
+  it("classifies Gemini quota exhaustion accurately without exposing provider details", () => {
+    expect(sanitiseGeminiError(new Error("HTTP 429 RESOURCE_EXHAUSTED: quota exceeded"))).toBe("quota-exhausted");
   });
 });
 
