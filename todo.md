@@ -31,3 +31,12 @@
 - [x] Classify real-image Gemini fallback behavior using sanitized server-only diagnostics.
 - [x] Inspect and remove the duplicate Google Maps JavaScript API load path causing console errors.
 - [x] Verify both reporting and administration maps render from a single loader without console errors.
+- [x] Fix the current-location control with browser geolocation, permission-aware feedback, and marker movement.
+- [x] Apply and verify browser geolocation changes after the initial patch-context mismatch.
+- [x] Verify detected-location, denied-permission, unavailable-service, manual-location, and case-creation paths.
+- [x] Confirm the exact denied-permission message renders in the browser.
+- [x] Confirm the exact unavailable-service message renders in the browser and manual location input remains editable.
+- [x] Capture browser text-content assertions for the exact denied-permission and unavailable-service fallback messages.
+- [x] Confirm the two required geolocation fallback strings through browser-rendered fallback checks and exact utility-test assertions.
+- [x] Make live Gemini credential checks opt-in so unrelated external model availability does not break the deterministic application test suite.
+- [x] Keep full geolocation guidance visibly readable and announced without altering the location-page design.

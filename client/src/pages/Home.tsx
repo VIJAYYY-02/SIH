@@ -1,12 +1,13 @@
 import { MapView } from "@/components/Map";
 import { trpc } from "@/lib/trpc";
 import { CASE_STEPS, nextCaseStatus, type CaseStatus } from "@shared/caseWorkflow";
+import { formatDetectedLocation, locationErrorMessage, type GeoPoint } from "@shared/locationUtils";
 import {
   Activity, ArrowRight, Bell, CalendarDays, Check, ChevronRight, CircleAlert, ClipboardCheck,
   Clock3, Cross, FilePlus2, HeartPulse, Leaf, MapPin, Menu, MessageCircleHeart, PawPrint,
   Phone, Plus, Route, Send, ShieldCheck, Stethoscope, Syringe, UserRoundCheck, UsersRound, X
 } from "lucide-react";
-import { ChangeEvent, FormEvent, ReactNode, useCallback, useMemo, useState } from "react";
+import { ChangeEvent, FormEvent, ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 type Role = "Farmer" | "Responder" | "Veterinarian" | "Administrator";
 type View = "home" | "farm" | "report" | "case" | "vet" | "admin" | "records";
@@ -77,23 +78,34 @@ function CaseJourney({ status }: { status: Status }) {
   </div>;
 }
 
-function LocationMap({ variant = "report" }: { variant?: "report" | "admin" }) {
+function LocationMap({ variant = "report", reportCoordinates }: { variant?: "report" | "admin"; reportCoordinates?: GeoPoint | null }) {
+  const reportMap = useRef<google.maps.Map | null>(null);
+  const reportMarker = useRef<google.maps.Marker | null>(null);
   const addMarker = useCallback((map: google.maps.Map) => {
-    const markers = variant === "admin"
-      ? [{ lat: 28.9845, lng: 77.7064, title: "High priority — 1 case" }, { lat: 28.963, lng: 77.71, title: "Medium priority — 3 cases" }, { lat: 29.011, lng: 77.68, title: "Resolved — 5 cases" }]
-      : [{ lat: 28.9845, lng: 77.7064, title: "Selected report location" }];
-    markers.forEach((position) => new window.google.maps.Marker({ map, position, title: position.title }));
-  }, [variant]);
+    if (variant === "admin") {
+      [{ lat: 28.9845, lng: 77.7064, title: "High priority — 1 case" }, { lat: 28.963, lng: 77.71, title: "Medium priority — 3 cases" }, { lat: 29.011, lng: 77.68, title: "Resolved — 5 cases" }].forEach((position) => new window.google.maps.Marker({ map, position, title: position.title }));
+      return;
+    }
+    reportMap.current = map;
+    reportMarker.current = new window.google.maps.Marker({ map, position: reportCoordinates ?? { lat: 28.9845, lng: 77.7064 }, title: reportCoordinates ? "Current location" : "Selected report location" });
+  }, [variant, reportCoordinates]);
+  useEffect(() => {
+    if (variant !== "report" || !reportCoordinates || !reportMap.current) return;
+    reportMap.current.panTo(reportCoordinates);
+    reportMap.current.setZoom(15);
+    reportMarker.current?.setPosition(reportCoordinates);
+    reportMarker.current?.setTitle("Current location");
+  }, [variant, reportCoordinates]);
   const pinSet = variant === "admin"
     ? [{ left: "32%", top: "35%", color: "bg-[#b2382e]", label: "1 high" }, { left: "58%", top: "56%", color: "bg-[#d89c21]", label: "3 medium" }, { left: "74%", top: "27%", color: "bg-[#3d8066]", label: "5 resolved" }]
-    : [{ left: "52%", top: "49%", color: "bg-[#0d4436]", label: "Selected location" }];
+    : [{ left: "52%", top: "49%", color: "bg-[#0d4436]", label: reportCoordinates ? "Current location" : "Selected location" }];
   return <div className="relative overflow-hidden rounded-2xl border border-[#d2ddd0] bg-[#e8eee3]">
     <MapView className={variant === "admin" ? "h-[310px] opacity-35" : "h-[220px] opacity-35"} initialCenter={{ lat: 28.9845, lng: 77.7064 }} initialZoom={variant === "admin" ? 11 : 13} onMapReady={addMarker} />
     <div className="map-grid absolute inset-0 pointer-events-none opacity-90" />
     <div className="absolute inset-x-[13%] top-[46%] h-3 rotate-[-18deg] rounded-full bg-[#f9f5ed]/75 shadow-sm" />
     <div className="absolute left-[46%] top-[8%] h-[84%] w-3 rotate-[24deg] rounded-full bg-[#f9f5ed]/75 shadow-sm" />
     {pinSet.map((pin) => <div key={pin.label} style={{ left: pin.left, top: pin.top }} className="absolute -translate-x-1/2 -translate-y-1/2"><div className={`h-5 w-5 rounded-full border-4 border-white ${pin.color} shadow-md`} /><span className="mt-1 block whitespace-nowrap rounded bg-[#f9f5ed]/95 px-1.5 py-0.5 text-[8px] font-bold text-[#385848] shadow-sm">{pin.label}</span></div>)}
-    <div className="pointer-events-none absolute left-3 top-3 rounded-lg bg-[#f9f5ed]/95 px-3 py-2 shadow-sm"><div className="font-mono text-[9px] font-bold tracking-[.14em] text-[#0d4436]">MEERUT · LIVE MAP</div></div>
+    <div className="pointer-events-none absolute left-3 top-3 rounded-lg bg-[#f9f5ed]/95 px-3 py-2 shadow-sm"><div className="font-mono text-[9px] font-bold tracking-[.14em] text-[#0d4436]">{reportCoordinates && variant === "report" ? "CURRENT LOCATION · LIVE MAP" : "MEERUT · LIVE MAP"}</div></div>
   </div>;
 }
 
@@ -210,9 +222,34 @@ function DashboardFrame({ eyebrow, heading, support, role, children }: { eyebrow
 
 function ReportView({ reportStep, setReportStep, species, setSpecies, symptoms, setSymptoms, location, setLocation, urgencyHint, setUrgencyHint, photoName, uploadPhoto, analysis, isAnalyzing, analyze, createCase }: { reportStep: number; setReportStep: (value: number) => void; species: string; setSpecies: (value: string) => void; symptoms: string; setSymptoms: (value: string) => void; location: string; setLocation: (value: string) => void; urgencyHint: Urgency; setUrgencyHint: (value: Urgency) => void; photoName: string; uploadPhoto: (event: ChangeEvent<HTMLInputElement>) => void; analysis: Assessment | null; isAnalyzing: boolean; analyze: () => void; createCase: () => void }) {
   const speciesList = ["Cow", "Buffalo", "Goat", "Sheep", "Dog", "Cat", "Poultry", "Other"];
+  const [reportCoordinates, setReportCoordinates] = useState<GeoPoint | null>(null);
+  const [isDetectingLocation, setIsDetectingLocation] = useState(false);
+  const [locationStatus, setLocationStatus] = useState<string | null>(null);
+  const useCurrentLocation = () => {
+    if (!navigator.geolocation) {
+      setLocationStatus(locationErrorMessage());
+      return;
+    }
+    setIsDetectingLocation(true);
+    setLocationStatus(null);
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        const point = { lat: coords.latitude, lng: coords.longitude };
+        setReportCoordinates(point);
+        setLocation(formatDetectedLocation(point));
+        setLocationStatus("Location detected and shown on the map.");
+        setIsDetectingLocation(false);
+      },
+      (error) => {
+        setLocationStatus(locationErrorMessage(error.code));
+        setIsDetectingLocation(false);
+      },
+      { enableHighAccuracy: true, timeout: 10_000, maximumAge: 60_000 }
+    );
+  };
   return <main className="mx-auto max-w-[1320px] px-5 py-8 lg:px-8 lg:py-10"><div className="grid gap-8 lg:grid-cols-[.78fr_1.22fr]"><aside><p className="font-mono text-[10px] font-bold tracking-[.16em] text-[#748477]">REPORT AN ANIMAL</p><h1 className="mt-2 font-editorial text-4xl font-bold tracking-[-.05em] text-[#123e31]">Start the care pathway.</h1><p className="mt-3 text-sm leading-6 text-[#617167]">Share what you see. JeevRakshak will assemble a preliminary response brief for veterinary review.</p><div className="mt-8 space-y-4">{[[1, "Identify", "Photo + animal type"], [2, "Locate", "Find the animal"], [3, "Describe", "Observations + urgency"]].map(([number, title, text]) => <button key={String(number)} onClick={() => setReportStep(Number(number))} className={`flex w-full items-center gap-3 border-l-2 py-2 pl-4 text-left ${reportStep === number ? "border-[#0d4436]" : "border-[#d2ddd0]"}`}><span className={`grid h-7 w-7 place-items-center rounded-full text-[10px] font-bold ${reportStep === number ? "bg-[#0d4436] text-white" : "bg-[#e5ece2] text-[#6e8174]"}`}>0{number}</span><span><span className="block text-sm font-extrabold text-[#1a4235]">{title}</span><span className="block text-xs text-[#758277]">{text}</span></span></button>)}</div><div className="mt-10 rounded-2xl border border-[#e5d6b2] bg-[#fff7df] p-4 text-xs leading-5 text-[#785d23]"><ShieldCheck className="mb-2 h-4 w-4" />Your report receives preliminary, non-diagnostic guidance. A qualified veterinarian makes diagnosis and treatment decisions.</div></aside><section className="rounded-[2rem] border border-[#d6dfd4] bg-[#fbf8f0] p-5 sm:p-7">
     {reportStep === 1 && <div><SectionLabel value="STEP 01 · IDENTIFY" /><h2 className="mt-2 font-editorial text-3xl font-bold text-[#163f32]">A clear first picture.</h2><label className="relative mt-6 flex min-h-44 cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[#a9c1ab] bg-[#eef4eb] px-5 text-center transition hover:bg-[#e7f0e4]"><input type="file" accept="image/*" className="absolute inset-0 h-full w-full cursor-pointer appearance-none bg-transparent text-transparent file:hidden" onChange={uploadPhoto} /><PawPrint className="h-8 w-8 text-[#39705a]" /><span className="mt-3 text-sm font-bold text-[#244d3d]">Drop a photo, or choose one from your device</span><span className="mt-1 text-xs text-[#738177]">Camera supported where available</span>{photoName && <span className="mt-4 rounded-full bg-white px-3 py-1 font-mono text-[10px] font-bold text-[#39705a]">{photoName}</span>}</label><div className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-4">{speciesList.map((item) => <button key={item} onClick={() => setSpecies(item)} className={`rounded-xl border px-3 py-3 text-xs font-bold transition ${species === item ? "border-[#0d4436] bg-[#dcebd9] text-[#0d4436]" : "border-[#d7e0d4] bg-white text-[#617267] hover:border-[#8eaf96]"}`}>{item}</button>)}</div><div className="mt-7 flex justify-end"><button onClick={() => setReportStep(2)} className="flex items-center gap-2 rounded-xl bg-[#0d4436] px-4 py-3 text-xs font-bold text-white">CONTINUE TO LOCATION<ArrowRight className="h-4 w-4" /></button></div></div>}
-    {reportStep === 2 && <div><SectionLabel value="STEP 02 · LOCATE" /><h2 className="mt-2 font-editorial text-3xl font-bold text-[#163f32]">Where is help needed?</h2><div className="mt-6"><LocationMap /></div><div className="mt-5 grid gap-3 sm:grid-cols-[1fr_auto]"><label className="rounded-xl border border-[#d5ded3] bg-white px-3 py-2"><span className="font-mono text-[9px] font-bold tracking-[.13em] text-[#829083]">LOCATION</span><input value={location} onChange={(event) => setLocation(event.target.value)} className="mt-1 w-full bg-transparent text-sm font-bold text-[#244d3d] outline-none" /></label><button onClick={() => setLocation("Meerut rural belt · Kankerkhera")} className="flex items-center justify-center gap-2 rounded-xl border border-[#cbd9c9] px-4 py-3 text-xs font-bold text-[#315e49] hover:bg-[#edf4eb]"><MapPin className="h-4 w-4" />USE CURRENT</button></div><div className="mt-7 flex justify-between"><button onClick={() => setReportStep(1)} className="text-xs font-bold text-[#64806e]">BACK</button><button onClick={() => setReportStep(3)} className="flex items-center gap-2 rounded-xl bg-[#0d4436] px-4 py-3 text-xs font-bold text-white">CONTINUE TO DESCRIPTION<ArrowRight className="h-4 w-4" /></button></div></div>}
+    {reportStep === 2 && <div><SectionLabel value="STEP 02 · LOCATE" /><h2 className="mt-2 font-editorial text-3xl font-bold text-[#163f32]">Where is help needed?</h2><div className="mt-6"><LocationMap reportCoordinates={reportCoordinates} /></div><div className="mt-5 grid gap-3 sm:grid-cols-[1fr_auto]"><label className="rounded-xl border border-[#d5ded3] bg-white px-3 py-2"><span className="font-mono text-[9px] font-bold tracking-[.13em] text-[#829083]">LOCATION</span><input value={location} onChange={(event) => setLocation(event.target.value)} className="mt-1 w-full bg-transparent text-sm font-bold text-[#244d3d] outline-none" /></label><button onClick={useCurrentLocation} disabled={isDetectingLocation} className="flex items-center justify-center gap-2 rounded-xl border border-[#cbd9c9] px-4 py-3 text-xs font-bold text-[#315e49] hover:bg-[#edf4eb] disabled:cursor-wait disabled:opacity-70"><MapPin className="h-4 w-4" />{isDetectingLocation ? "Detecting your location..." : "USE CURRENT"}</button></div>{locationStatus && <p role="status" aria-live="polite" className={`mt-3 w-full break-words text-xs leading-5 ${locationStatus.startsWith("Location detected") ? "text-[#39705a]" : "text-[#9d4d24]"}`}>{locationStatus}</p>}<div className="mt-7 flex justify-between"><button onClick={() => setReportStep(1)} className="text-xs font-bold text-[#64806e]">BACK</button><button onClick={() => setReportStep(3)} className="flex items-center gap-2 rounded-xl bg-[#0d4436] px-4 py-3 text-xs font-bold text-white">CONTINUE TO DESCRIPTION<ArrowRight className="h-4 w-4" /></button></div></div>}
     {reportStep === 3 && <div><SectionLabel value="STEP 03 · DESCRIBE" /><h2 className="mt-2 font-editorial text-3xl font-bold text-[#163f32]">What did you observe?</h2><textarea value={symptoms} onChange={(event) => setSymptoms(event.target.value)} className="mt-6 min-h-32 w-full rounded-2xl border border-[#d5ded3] bg-white p-4 text-sm leading-6 text-[#294d40] outline-none ring-[#8eb399] focus:ring-2" placeholder="Describe changes in movement, appetite, behaviour, or visible signs." /><div className="mt-5"><p className="font-mono text-[10px] font-bold tracking-[.14em] text-[#758478]">REPORTER URGENCY</p><div className="mt-2 flex gap-2">{(["HIGH", "MEDIUM", "LOW"] as Urgency[]).map((item) => <button key={item} onClick={() => setUrgencyHint(item)} className={`rounded-lg px-3 py-2 text-[10px] font-extrabold tracking-[.13em] ${urgencyHint === item ? item === "HIGH" ? "bg-[#b2382e] text-white" : item === "MEDIUM" ? "bg-[#e7b347] text-[#402b00]" : "bg-[#d8e6d7] text-[#285136]" : "border border-[#d6dfd4] bg-white text-[#748277]"}`}>{item}</button>)}</div></div><button disabled={isAnalyzing} onClick={analyze} className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-[#0d4436] px-4 py-3.5 text-xs font-extrabold text-white disabled:opacity-70">{isAnalyzing ? <><Activity className="h-4 w-4 animate-spin" />ANALYZING OBSERVATIONS…</> : <><HeartPulse className="h-4 w-4" />ANALYZE WITH AI</>}</button>{isAnalyzing && <div className="mt-5 space-y-2 rounded-2xl bg-[#eef4eb] p-4 text-xs font-bold text-[#486655]"><p>Analyzing image and report…</p><p>Identifying animal context…</p><p>Evaluating visible indicators…</p><p>Estimating response urgency…</p></div>}{analysis && <AssessmentResult analysis={analysis} createCase={createCase} />}</div>}
   </section></div></main>;
 }

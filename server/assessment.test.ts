@@ -23,7 +23,9 @@ describe("JeevRakshak preliminary assessment fallback", () => {
   });
 });
 
-describe("Gemini server credential", () => {
+const runLiveGeminiTests = process.env.RUN_LIVE_GEMINI_TESTS === "true";
+
+describe.skipIf(!runLiveGeminiTests)("Gemini server credential", () => {
   it("is available only to the server-side assessment integration", async () => {
     expect(hasGeminiApiKey()).toBe(true);
     const verification = await verifyGeminiCredential();
@@ -31,7 +33,7 @@ describe("Gemini server credential", () => {
   }, 30_000);
 });
 
-describe("Gemini multimodal preliminary assessment", () => {
+describe.skipIf(!runLiveGeminiTests)("Gemini multimodal preliminary assessment", () => {
   it("accepts image bytes and returns a safe structured preliminary assessment", async () => {
     const assessment = await generatePreliminaryAssessment({
       animal: "Cow",
