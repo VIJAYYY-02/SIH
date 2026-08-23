@@ -29,3 +29,5 @@
 - [x] Avoid browser JSON payload blockage by sending uploaded images as multipart form data instead of inline base64.
 - [x] Send uploaded image bytes to the existing assessment service through a server-side multipart endpoint when tRPC JSON payload limits would block them.
 - [x] Classify real-image Gemini fallback behavior using sanitized server-only diagnostics.
+- [x] Inspect and remove the duplicate Google Maps JavaScript API load path causing console errors.
+- [x] Verify both reporting and administration maps render from a single loader without console errors.
