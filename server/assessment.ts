@@ -27,7 +27,7 @@ export type AssessmentInput = {
   image?: ImagePayload;
 };
 
-type GeminiAssessmentResponse = {
+export type GeminiAssessmentResponse = {
   animalType: string;
   conditionCategory: string;
   urgency: Urgency;
@@ -121,6 +121,21 @@ export function createFallbackAssessment(input: AssessmentInput): PreliminaryAss
   return { animal: input.animal || "Animal", conditionCategory, urgency, confidence: urgency === "HIGH" ? 82 : urgency === "MEDIUM" ? 74 : 62, summary: `The reported observations for this ${lowerCaseAnimal || "animal"} suggest ${conditionCategory.toLowerCase()}. A qualified veterinarian should make all diagnostic and treatment decisions.`, riskIndicators, recommendedActions, disclaimer: DISCLAIMER, source: "demo-fallback" };
 }
 
+export function createGeminiAssessment(input: AssessmentInput, parsed: GeminiAssessmentResponse): PreliminaryAssessment {
+  const fallback = createFallbackAssessment(input);
+  return {
+    animal: parsed.animalType || fallback.animal,
+    conditionCategory: parsed.conditionCategory,
+    urgency: normaliseUrgency(parsed.urgency),
+    confidence: clampConfidence(parsed.confidence),
+    summary: parsed.summary,
+    riskIndicators: ["Photo and reported observations were reviewed as preliminary guidance only."],
+    recommendedActions: [parsed.recommendedAction],
+    disclaimer: DISCLAIMER,
+    source: "gemini",
+  };
+}
+
 export function hasGeminiApiKey(): boolean {
   return Boolean(process.env.GEMINI_API_KEY?.trim());
 }
@@ -132,7 +147,7 @@ export type GeminiVerification = {
 
 export function sanitiseGeminiError(error: unknown): GeminiVerification["reason"] {
   const message = error instanceof Error ? error.message.toLowerCase() : "";
-  if (message.includes("429") || message.includes("quota") || message.includes("resource_exhausted")) return "quota-exhausted";
+  if (message.includes("429") || message.includes("quota") || message.includes("resource_exhausted") || message.includes("rate limit")) return "quota-exhausted";
   if (message.includes("404") || message.includes("not found") || message.includes("model")) return "model-unavailable";
   if (message.includes("401") || message.includes("403") || message.includes("api key") || message.includes("permission")) return "access-denied";
   return "request-failed";
@@ -168,7 +183,7 @@ export async function generatePreliminaryAssessment(input: AssessmentInput): Pro
       console.warn("[Gemini] Preliminary assessment response was unusable; serving fallback", { candidateCount, finishReason: typeof finishReason === "string" ? finishReason : "unknown", hasText: Boolean(text) });
       return fallback;
     }
-    return { animal: parsed.animalType || fallback.animal, conditionCategory: parsed.conditionCategory, urgency: normaliseUrgency(parsed.urgency), confidence: clampConfidence(parsed.confidence), summary: parsed.summary, riskIndicators: ["Photo and reported observations were reviewed as preliminary guidance only."], recommendedActions: [parsed.recommendedAction], disclaimer: DISCLAIMER, source: "gemini" };
+    return createGeminiAssessment(input, parsed);
   } catch (error) {
     console.warn("[Gemini] Preliminary assessment request was unavailable; serving fallback", { reason: sanitiseGeminiError(error) });
     return fallback;

@@ -55,3 +55,10 @@
 - [x] Re-audit and remove any remaining user-visible Manus attribution while retaining required runtime dependencies.
 - [x] Update the connected GitHub repository description and replace any visible README attribution with JeevRakshak project information.
 - [x] Add focused automated tests and complete desktop/mobile SIH workflow regression validation without unrelated changes.
+- [ ] Remove the production-host "Made with Manus" attribution or obtain the hosting-level setting required to suppress it after the application source audit.
+- [ ] Re-run live Gemini multimodal image-assessment and case-aware JeevRakshak AI assistant validation after the reported quota restoration.
+- [x] Label fallback preliminary assessments as Demonstration AI Assessment with a friendly live-AI-unavailable explanation, while labeling live results as Gemini AI-Assisted Assessment.
+- [x] Keep the JeevRakshak AI assistant fully usable on workspace data when live Gemini is unavailable without exposing raw technical failure terms.
+- [x] Add focused coverage for Gemini-available and quota-unavailable source labeling, workflow continuity, and no-billing fallback behavior.
+- [x] Add deterministic assistant source-mode tests for both Gemini and workspace fallback responses without requiring paid Gemini generation.
+- [x] Add deterministic preliminary-assessment source-mapping tests for both Gemini and demonstration assessment labels beyond helper text assertions.

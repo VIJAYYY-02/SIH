@@ -23,6 +23,8 @@ export type WorkspaceAssistantResponse = {
   fallbackReason?: "not-configured" | "quota-exhausted" | "model-unavailable" | "access-denied" | "request-failed" | "empty-response";
 };
 
+export type WorkspaceAnswerGenerator = (prompt: string) => Promise<string>;
+
 const GEMINI_MODEL = process.env.GEMINI_MODEL?.trim() || "gemini-3.6-flash";
 const SAFETY_NOTE = "This is AI-generated workspace information, not a veterinary diagnosis. Consult a veterinarian for professional advice.";
 
@@ -35,7 +37,7 @@ function getGeminiText(result: unknown): string {
 
 function fallbackReason(error: unknown): NonNullable<WorkspaceAssistantResponse["fallbackReason"]> {
   const message = error instanceof Error ? error.message.toLowerCase() : "";
-  if (message.includes("429") || message.includes("quota") || message.includes("resource_exhausted")) return "quota-exhausted";
+  if (message.includes("429") || message.includes("quota") || message.includes("resource_exhausted") || message.includes("rate limit")) return "quota-exhausted";
   if (message.includes("404") || message.includes("not found") || message.includes("model")) return "model-unavailable";
   if (message.includes("401") || message.includes("403") || message.includes("api key") || message.includes("permission")) return "access-denied";
   return "request-failed";
@@ -86,18 +88,22 @@ function buildPrompt(question: string, cases: WorkspaceCaseContext[], activeCase
   ].join("\n");
 }
 
-export async function answerWorkspaceQuestion(input: { question: string; cases: WorkspaceCaseContext[]; activeCaseId: string }): Promise<WorkspaceAssistantResponse> {
+async function requestGeminiWorkspaceAnswer(prompt: string): Promise<string> {
+  const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY, apiVersion: "v1beta" });
+  const result = await ai.models.generateContent({
+    model: GEMINI_MODEL,
+    contents: prompt,
+    config: { maxOutputTokens: 512, temperature: 0.2 },
+  });
+  return getGeminiText(result);
+}
+
+export async function answerWorkspaceQuestion(input: { question: string; cases: WorkspaceCaseContext[]; activeCaseId: string }, generateAnswer: WorkspaceAnswerGenerator = requestGeminiWorkspaceAnswer): Promise<WorkspaceAssistantResponse> {
   const fallback = createWorkspaceFallbackAnswer(input.question, input.cases, input.activeCaseId);
   if (!process.env.GEMINI_API_KEY?.trim()) return { answer: fallback, source: "demo-fallback", fallbackReason: "not-configured" };
 
   try {
-    const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY, apiVersion: "v1beta" });
-    const result = await ai.models.generateContent({
-      model: GEMINI_MODEL,
-      contents: buildPrompt(input.question, input.cases, input.activeCaseId),
-      config: { maxOutputTokens: 512, temperature: 0.2 },
-    });
-    const answer = getGeminiText(result);
+    const answer = await generateAnswer(buildPrompt(input.question, input.cases, input.activeCaseId));
     if (!answer) return { answer: fallback, source: "demo-fallback", fallbackReason: "empty-response" };
     return { answer: `${answer}\n\n${SAFETY_NOTE}`, source: "gemini" };
   } catch (error) {

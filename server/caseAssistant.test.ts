@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createWorkspaceFallbackAnswer, type WorkspaceCaseContext } from "./caseAssistant";
+import { answerWorkspaceQuestion, createWorkspaceFallbackAnswer, type WorkspaceCaseContext } from "./caseAssistant";
 
 const cases: WorkspaceCaseContext[] = [
   {
@@ -36,5 +36,41 @@ describe("JeevRakshak workspace assistant fallback", () => {
     const answer = createWorkspaceFallbackAnswer("Summarize the treatment and follow-up history", cases, "JR-2026-1024");
     expect(answer).toContain("Field review completed");
     expect(answer).toContain("30 Aug 2026");
+  });
+
+  it("uses a Gemini-labelled workspace response when the injected live generator succeeds", async () => {
+    const originalKey = process.env.GEMINI_API_KEY;
+    process.env.GEMINI_API_KEY = "test-key";
+    try {
+      const response = await answerWorkspaceQuestion(
+        { question: "What is the current case status?", cases, activeCaseId: "JR-2026-1024" },
+        async (prompt) => {
+          expect(prompt).toContain("JR-2026-1024");
+          return "The current workspace status is under treatment.";
+        }
+      );
+      expect(response.source).toBe("gemini");
+      expect(response.answer).toContain("under treatment");
+      expect(response.answer).toContain("not a veterinary diagnosis");
+    } finally {
+      process.env.GEMINI_API_KEY = originalKey;
+    }
+  });
+
+  it("uses workspace demonstration guidance when the injected live generator is quota-limited", async () => {
+    const originalKey = process.env.GEMINI_API_KEY;
+    process.env.GEMINI_API_KEY = "test-key";
+    try {
+      const response = await answerWorkspaceQuestion(
+        { question: "When is the next vaccination follow-up?", cases, activeCaseId: "JR-2026-1024" },
+        async () => { throw new Error("429 RESOURCE_EXHAUSTED"); }
+      );
+      expect(response.source).toBe("demo-fallback");
+      expect(response.fallbackReason).toBe("quota-exhausted");
+      expect(response.answer).toContain("FMD vaccine");
+      expect(response.answer).not.toContain("RESOURCE_EXHAUSTED");
+    } finally {
+      process.env.GEMINI_API_KEY = originalKey;
+    }
   });
 });

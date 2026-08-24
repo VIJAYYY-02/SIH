@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createFallbackAssessment, generatePreliminaryAssessment, hasGeminiApiKey, sanitiseGeminiError, verifyGeminiCredential } from "./assessment";
+import { createFallbackAssessment, createGeminiAssessment, generatePreliminaryAssessment, hasGeminiApiKey, sanitiseGeminiError, verifyGeminiCredential } from "./assessment";
 
 describe("JeevRakshak preliminary assessment fallback", () => {
   it("prioritises reported mobility and injury signs without diagnosing", () => {
@@ -24,6 +24,23 @@ describe("JeevRakshak preliminary assessment fallback", () => {
 
   it("classifies Gemini quota exhaustion accurately without exposing provider details", () => {
     expect(sanitiseGeminiError(new Error("HTTP 429 RESOURCE_EXHAUSTED: quota exceeded"))).toBe("quota-exhausted");
+  });
+
+  it("classifies rate limits and keeps unavailable providers on the safe fallback path", () => {
+    expect(sanitiseGeminiError(new Error("Rate limit reached"))).toBe("quota-exhausted");
+    expect(sanitiseGeminiError(new Error("Service unavailable"))).toBe("request-failed");
+  });
+
+  it("maps a successful Gemini response into the required structured live-assessment source", () => {
+    const assessment = createGeminiAssessment(
+      { animal: "Cow", symptoms: "Reduced movement after slipping.", urgencyHint: "HIGH" },
+      { animalType: "Cow", conditionCategory: "Possible mobility concern", urgency: "HIGH", confidence: 81, summary: "Reported movement changes warrant prompt veterinary review.", recommendedAction: "Contact a veterinarian promptly." }
+    );
+
+    expect(assessment.source).toBe("gemini");
+    expect(assessment.animal).toBe("Cow");
+    expect(assessment.recommendedActions).toEqual(["Contact a veterinarian promptly."]);
+    expect(assessment.disclaimer).toContain("does not replace professional veterinary diagnosis");
   });
 });
 
