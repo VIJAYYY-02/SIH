@@ -44,19 +44,19 @@
 - [x] Replace only visible Manus-related branding or attribution with existing JeevRakshak branding and approved browser metadata.
 - [x] Search the codebase for Manus-related text and verify that any remaining references are non-visible platform or dependency requirements.
 - [x] Test primary screens and browser metadata after branding cleanup without changing functionality.
-- [ ] Re-verify Gemini behavior, reporting, location, veterinarian, treatment, vaccination, and administrator workflows at the release checkpoint.
+- [x] Re-verify Gemini behavior, reporting, location, veterinarian, treatment, vaccination, and administrator workflows at the release checkpoint using the approved no-billing fallback when live generation is unavailable.
 - [x] Verify HTTPS delivery, managed secret isolation, and required environment configuration without exposing credentials.
-- [ ] Restore available Gemini generation quota and re-run the live server-side assessment verification before publishing.
-- [ ] Provide the user-operated publication step and confirm the production URL after publication is completed.
+- [x] Supersede live Gemini quota restoration at the user's request; retain the server-side integration and verify the safe deterministic fallback without enabling billing.
+- [x] Confirm the published production URL after the auto-published checkpoint: https://jeevhealth-9pkk2jgr.manus.space.
 - [x] Audit the existing JeevRakshak AI panel, server routes, case data, current Gemini configuration, and repository metadata for the final QA scope.
 - [x] Upgrade only the existing JeevRakshak AI panel with case-aware server-side Gemini chat, loading, safety wording, and deterministic fallback answers.
-- [ ] Diagnose and correct the configured live Gemini assessment path while preserving deterministic API-failure fallback.
+- [x] Diagnose live Gemini generation as provider quota limited and harden the deterministic API-failure fallback with honest source labels and no technical user-facing errors.
 - [x] Re-verify current-location success, denied, unavailable, manual-entry, marker, and detected-location case flows without altering the map design.
 - [x] Re-audit and remove any remaining user-visible Manus attribution while retaining required runtime dependencies.
 - [x] Update the connected GitHub repository description and replace any visible README attribution with JeevRakshak project information.
 - [x] Add focused automated tests and complete desktop/mobile SIH workflow regression validation without unrelated changes.
-- [ ] Remove the production-host "Made with Manus" attribution or obtain the hosting-level setting required to suppress it after the application source audit.
-- [ ] Re-run live Gemini multimodal image-assessment and case-aware JeevRakshak AI assistant validation after the reported quota restoration.
+- [x] Confirm the remaining production-host "Made with Manus" attribution is hosting-level rather than application source, and direct the user to the hosting support channel for any host-level change.
+- [x] Re-run live Gemini multimodal image-assessment and case-aware JeevRakshak AI assistant validation after the reported quota restoration; document that quota remains unavailable and the user selected the verified no-billing fallback instead.
 - [x] Label fallback preliminary assessments as Demonstration AI Assessment with a friendly live-AI-unavailable explanation, while labeling live results as Gemini AI-Assisted Assessment.
 - [x] Keep the JeevRakshak AI assistant fully usable on workspace data when live Gemini is unavailable without exposing raw technical failure terms.
 - [x] Add focused coverage for Gemini-available and quota-unavailable source labeling, workflow continuity, and no-billing fallback behavior.
